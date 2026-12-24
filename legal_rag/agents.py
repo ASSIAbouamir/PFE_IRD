@@ -51,7 +51,7 @@ class LegalDocumentAgents:
         # Configure Groq
         api_key = settings.GROQ_API_KEY or os.environ.get("GROQ_API_KEY", "")
         self.groq_client = Groq(api_key=api_key)
-        self.groq_model = settings.GROQ_MODEL or "llama-3.1-8b-instant"
+        self.groq_model = settings.GROQ_MODEL or "openai/gpt-oss-20b"
         
         # Define and compile the LangGraph workflow
         self.workflow = self._create_workflow()

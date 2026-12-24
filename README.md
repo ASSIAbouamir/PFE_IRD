@@ -113,7 +113,7 @@ PFE_IRD/
 | **Python** | 3.12+ | Langage principal |
 | **pip** | 23+ | Gestionnaire de paquets |
 | **Git** | 2.40+ | Versionnement |
-| **Compte Groq** | — | LLM (llama-3.1-8b-instant) |
+| **Compte Groq** | — | LLM (openai/gpt-oss-20b par défaut) |
 | **Compte LlamaParse** | — | Optionnel, extraction PDF avancée |
 
 ### 2. Cloner le projet et créer l'environnement virtuel
@@ -149,7 +149,8 @@ cp .env.example .env
 | Variable | Description | Exemple |
 |---|---|---|
 | `GROQ_API_KEY` | **Obligatoire.** Clé API Groq | `gsk_...` |
-| `GROQ_MODEL` | Modèle LLM à utiliser | `llama-3.1-8b-instant` |
+| `GROQ_MODEL` | Modèle LLM à utiliser | `openai/gpt-oss-20b` |
+| `ADMIN_PASSWORD`, `AVOCAT_PASSWORD` | Optionnel. Mots de passe des comptes au premier lancement ; laissés vides, ils sont générés et affichés une fois | |
 | `LLAMA_CLOUD_API_KEY` | Optionnel. Clé LlamaParse pour PDFs complexes | `llx-...` |
 | `OPENAI_API_KEY` | Optionnel. Pour les embeddings OpenAI | `sk-...` |
 | `TOP_K_VECTOR` | Nb de résultats vectoriels à récupérer | `10` |
@@ -157,6 +158,9 @@ cp .env.example .env
 | `ALERT_EMAIL_TO` | Destinataires des alertes de veille | `user@example.com` |
 | `SMTP_HOST` | Serveur d'envoi email | `smtp.gmail.com` |
 | `SMTP_PASSWORD` | Mot de passe app SMTP | `xxxx xxxx xxxx xxxx` |
+
+> [!NOTE]
+> Groq a retiré `llama-3.1-8b-instant`, l'ancien modèle par défaut. Les résultats d'évaluation présentés plus haut sont antérieurs à ce changement et n'ont pas été recalculés.
 
 ---
 

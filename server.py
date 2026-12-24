@@ -20,35 +20,20 @@ RAG_DIR = BASE_DIR
 if os.path.exists(os.path.join(RAG_DIR, "legal_rag")):
     sys.path.insert(0, RAG_DIR)
 
-import sqlite3
+import auth
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(BASE_DIR, ".env"))
+except ImportError:
+    pass  # les variables d'environnement du système suffisent
 
 # --- INITIALISATION DE LA BASE DE DONNEES D'UTILISATEURS (SQLITE) ---
-DB_PATH = os.path.join(BASE_DIR, "users.db")
+DB_PATH = os.getenv("USERS_DB", os.path.join(BASE_DIR, "users.db"))
 
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL,
-            role TEXT NOT NULL
-        )
-    """)
-    # Insérer les utilisateurs par défaut s'ils n'existent pas
-    cursor.execute("SELECT COUNT(*) FROM users")
-    if cursor.fetchone()[0] == 0:
-        cursor.executemany("""
-            INSERT INTO users (username, password, role) VALUES (?, ?, ?)
-        """, [
-            ("admin", "admin", "admin"),
-            ("avocat", "avocat", "user")
-        ])
-        conn.commit()
-    conn.close()
-
-init_db()
+generated_passwords = auth.init_db(DB_PATH)
+for account, password in generated_passwords.items():
+    print(f"[BACKEND] Compte créé : {account} / {password} (affiché une seule fois)")
 print(f"[BACKEND] Base de donnees SQLite initialisee sur {DB_PATH}")
 
 app = Flask(__name__, static_folder='.')
@@ -69,7 +54,9 @@ except Exception as e:
     print(f"[BACKEND] [ERREUR] Échec du chargement du RAG local : {e}")
     print("[BACKEND] Fallback actif : Mode Simulation (Erreur d'importation)")
 
-# --- CONFIGURATION CORS MANUELLE HAUTEMENT COMPATIBLE ---
+# --- CORS : seules les pages servies localement peuvent appeler l'API ---
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://127.0.0.1:5000,http://localhost:5000").split(",")
+
 @app.before_request
 def handle_preflight():
     if request.method == 'OPTIONS':
@@ -79,7 +66,10 @@ def handle_preflight():
 
 @app.after_request
 def after_request(response):
-    response.headers.add('Access-Control-Allow-Origin', '*')
+    origin = request.headers.get('Origin')
+    if origin in ALLOWED_ORIGINS:
+        response.headers['Access-Control-Allow-Origin'] = origin
+        response.headers['Vary'] = 'Origin'
     response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
     response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
     return response
@@ -102,22 +92,13 @@ def api_login():
         if not username or not password:
             return jsonify({"status": "error", "message": "Nom d'utilisateur et mot de passe requis."}), 400
             
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("SELECT username, password, role FROM users WHERE username = ? AND password = ?", (username, password))
-        user = cursor.fetchone()
-        conn.close()
-        
-        if user:
-            u_name, u_pass, u_role = user
-            # Définir le token de session
-            token = f"{u_name}-session-token"
-            display_name = "Admin" if u_role == "admin" else "Avocat"
+        session = auth.login(DB_PATH, str(username), str(password))
+        if session:
             return jsonify({
                 "status": "success",
-                "token": token,
-                "username": display_name,
-                "role": u_role
+                "token": session["token"],
+                "username": "Admin" if session["role"] == "admin" else "Avocat",
+                "role": session["role"]
             })
         else:
             return jsonify({"status": "error", "message": "Identifiants invalides."}), 401
@@ -382,7 +363,7 @@ def compute_dynamic_stats():
             "active_countries": len(countries_map),
             "active_themes": len(themes_map),
             "embeddings_model": "BAAI/bge-m3",
-            "llm_model": "llama-3.1-8b-instant (Groq)",
+            "llm_model": f"{os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b')} (Groq)",
             "automation_metrics": {
                 # 1. Consommation et coûts
                 "total_prompt_tokens": total_prompt_tokens,
@@ -888,6 +869,7 @@ def run_monitoring_thread(base_dir, import_to_rag):
         monitoring_state["error"] = str(e)
 
 @app.route('/api/run-monitor', methods=['POST'])
+@auth.admin_required
 def api_run_monitor():
     """Déclenche manuellement un cycle de veille en arrière-plan"""
     global monitoring_state
@@ -1061,6 +1043,7 @@ def process_queue_worker():
                 job["error"] = str(e)
 
 @app.route('/api/upload', methods=['POST'])
+@auth.admin_required
 def api_upload_document():
     """Endpoint pour uploader de multiples documents juridiques et les planifier séquentiellement"""
     global queue_worker_running, ingestion_jobs, ingestion_queue
@@ -1140,6 +1123,5 @@ if __name__ == '__main__':
     print("\n==================================================")
     print("DEMARRAGE DU SERVEUR LEGAL AI HUB BACKEND...")
     print("Port d'écoute : http://127.0.0.1:5000")
-    print("Utilisez avocat/avocat ou admin/admin pour vous connecter.")
     print("==================================================\n")
-    app.run(host='127.0.0.1', port=5000, debug=True, use_reloader=False)
+    app.run(host='127.0.0.1', port=5000, debug=os.getenv('FLASK_DEBUG') == '1', use_reloader=False)

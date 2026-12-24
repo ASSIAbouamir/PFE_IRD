@@ -52,7 +52,7 @@ class SuperLegalAgents:
     
     def __init__(self):
         self.groq_client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-        self.model_name = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
+        self.model_name = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
         self.max_recursion = 2
         
         self.workflow = self._create_workflow()

@@ -11,7 +11,7 @@ class Settings(BaseModel):
     
     # Groq Configuration
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "llama-3.1-8b-instant"
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
     
     # OpenAI Configuration (for embeddings only)
     OPENAI_API_KEY: str = ""
@@ -78,7 +78,7 @@ class Settings(BaseModel):
             OPENROUTER_MODEL=os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct"),
             OPENROUTER_BASE_URL=os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
             GROQ_API_KEY=os.getenv("GROQ_API_KEY", ""),
-            GROQ_MODEL=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            GROQ_MODEL=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             OPENAI_API_KEY=os.getenv("OPENAI_API_KEY", ""),
             OPENAI_EMBEDDING_MODEL=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-large"),
             WHYHOW_API_KEY=os.getenv("WHYHOW_API_KEY", ""),

@@ -1780,9 +1780,9 @@
 
             <div class="login-hints">
                 <div class="hint-item">Accès Avocat : <span class="hint-badge"
-                        onclick="fillCredentials('avocat')">avocat/avocat</span></div>
+                        onclick="fillCredentials('avocat')">avocat</span></div>
                 <div class="hint-item">Accès Admin : <span class="hint-badge"
-                        onclick="fillCredentials('admin')">admin/admin</span></div>
+                        onclick="fillCredentials('admin')">admin</span></div>
             </div>
         </div>
     </div>
@@ -2530,7 +2530,7 @@
 
     <!-- LOGIQUE LOGICIELLE DE L'APPLICATION (JAVASCRIPT) -->
     <script>
-        const API_URL = "http://127.0.0.1:5000";
+        const API_URL = window.location.protocol.startsWith("http") ? window.location.origin : "http://127.0.0.1:5000";
         let activeTab = "dash";
         let activeAgent = "Recherche";
         let sessionToken = null;
@@ -2568,7 +2568,7 @@
             // Auto-connexion en tant qu'utilisateur (pas besoin de login pour User)
             const savedRole = localStorage.getItem('legal_ai_role') || 'user';
             const savedUser = localStorage.getItem('legal_ai_username') || 'Utilisateur';
-            sessionToken = 'auto-user-token';
+            sessionToken = localStorage.getItem('legal_ai_token');
             loggedUser = { username: savedUser, role: savedRole };
             setupWorkspaceUI();
 
@@ -2632,10 +2632,10 @@
             }
         });
 
-        // Remplir automatiquement les informations de connexion pour test
+        // Pré-remplir le nom d'utilisateur
         function fillCredentials(role) {
             document.getElementById('username').value = role;
-            document.getElementById('password').value = role;
+            document.getElementById('password').focus();
         }
 
         // Pré-remplir une question de test dans le chatbot
@@ -2776,22 +2776,8 @@
                     errDiv.style.display = 'block';
                 }
             } catch (e) {
-                // Fallback local si serveur non dispo
-                if (user === 'admin' && pass === 'admin') {
-                    loggedUser = { username: 'admin', role: 'admin' };
-                    localStorage.setItem('legal_ai_role', 'admin');
-                    localStorage.setItem('legal_ai_username', 'admin');
-                    document.getElementById('user-display-name').innerText = 'Admin';
-                    const badge = document.getElementById('role-badge-el');
-                    badge.innerText = 'admin';
-                    badge.style.background = '#d97706';
-                    document.getElementById('admin-toggle-btn').innerHTML = '👤 User';
-                    closeAdminModal();
-                    showAdminTabs();
-                } else {
-                    errDiv.innerText = "Impossible de joindre le serveur. (admin/admin pour test local)";
-                    errDiv.style.display = 'block';
-                }
+                errDiv.innerText = "Impossible de joindre le serveur.";
+                errDiv.style.display = 'block';
             }
         }
 
@@ -2800,6 +2786,7 @@
             localStorage.setItem('legal_ai_role', 'user');
             localStorage.setItem('legal_ai_username', 'Utilisateur');
             localStorage.removeItem('legal_ai_token');
+            sessionToken = null;
             document.getElementById('user-display-name').innerText = 'Utilisateur';
             const badge = document.getElementById('role-badge-el');
             badge.innerText = 'user';
@@ -3724,7 +3711,7 @@
             try {
                 const response = await fetch(`${API_URL}/api/run-monitor`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionToken}` },
                     body: JSON.stringify({ import_to_rag: true })
                 });
                 const data = await response.json();
@@ -3823,6 +3810,7 @@
             try {
                 const response = await fetch(`${API_URL}/api/upload`, {
                     method: 'POST',
+                    headers: { 'Authorization': `Bearer ${sessionToken}` },
                     body: formData
                 });
 

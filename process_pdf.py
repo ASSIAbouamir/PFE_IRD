@@ -36,7 +36,7 @@ load_dotenv(BASE_DIR / ".env")
 
 LLAMA_CLOUD_API_KEY = os.getenv("LLAMA_CLOUD_API_KEY", "")
 GROQ_API_KEY        = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL          = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+GROQ_MODEL          = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
 # ── Dossiers de sortie ────────────────────────────────────────────────────────
 PARSED_DIR         = BASE_DIR / "data" / "parsed"

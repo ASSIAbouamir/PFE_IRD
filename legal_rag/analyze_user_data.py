@@ -2,6 +2,9 @@
 Analyse directe des données de réponses fournies par l'utilisateur
 """
 
+import re
+
+
 def analyze_user_responses():
     """Analyser les réponses fournies par l'utilisateur"""
     print("=" * 60)

@@ -58,7 +58,7 @@ def router_agent(state: AgentState) -> str:
     
     try:
         response = client.chat.completions.create(
-            model=os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant"),
+            model=os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b"),
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0
         ).choices[0].message.content.strip()
@@ -124,7 +124,7 @@ def answering_agent(state: AgentState) -> str:
     """
     
     response = client.chat.completions.create(
-        model=os.environ.get("GROQ_LARGE_MODEL", "llama-3.1-70b-versatile"),
+        model=os.environ.get("GROQ_LARGE_MODEL", "openai/gpt-oss-120b"),
         messages=[{"role": "user", "content": prompt}],
         temperature=0.0
     )
